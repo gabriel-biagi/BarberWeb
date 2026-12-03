@@ -1,6 +1,7 @@
 ﻿
 
 using BarberWeb.Domain.Exception;
+using BarberWeb.Domain.Validation;
 
 namespace BarberWeb.Domain.Entities
 {
@@ -34,14 +35,13 @@ namespace BarberWeb.Domain.Entities
                 throw new InvalidInputException("Email must be between 5 and 60 characters.");
             }
 
-            var normalizedPhone = NormalizePhoneNumber(phoneNumber);
-            if (CheckInvalidPhoneNumber(normalizedPhone))
+            if (!PhoneNumberRules.IsValid(phoneNumber))
             {
-                throw new InvalidInputException("Phone Number must be between 10 and 15 digits.");
+                throw new InvalidInputException("Phone Number must be a valid Brazilian mobile number.");
             }
             Name = name;
             Email = email;
-            PhoneNumber = normalizedPhone;
+            PhoneNumber = phoneNumber;
         }
 
 
@@ -75,21 +75,6 @@ namespace BarberWeb.Domain.Entities
         private bool CheckInvalidEmail(string email)
         {
             return (string.IsNullOrWhiteSpace(email) || email.Length < 5 || email.Length > 60);
-        }
-
-        private bool CheckInvalidPhoneNumber(string phoneNumber)
-        {
-            return (string.IsNullOrWhiteSpace(phoneNumber) || phoneNumber.Length < 10 || phoneNumber.Length > 15);
-        }
-        
-        private static string NormalizePhoneNumber(string? phoneNumber)
-        {
-            if (string.IsNullOrWhiteSpace(phoneNumber))
-            {
-                return string.Empty;
-            }
-
-            return new string(phoneNumber.Where(char.IsAsciiDigit).ToArray());
         }
     }
 }

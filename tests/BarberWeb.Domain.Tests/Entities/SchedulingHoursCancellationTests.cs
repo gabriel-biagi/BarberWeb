@@ -10,10 +10,10 @@ namespace BarberWeb.Domain.Tests.Entities
 
         private static SchedulingHours NewAppointment()
         {
-            var professional = new Professional("Carlos Silva", "carlos@email.com", "11977776666") { Id = 1 };
+            var professional = new Professional("Carlos Silva", "carlos@email.com", "+5511977776666") { Id = 1 };
             var service = new Service("Corte", "Corte masculino") { Id = 1 };
             var offering = new ProfessionalServiceOffering(professional, service, 50m, TimeSpan.FromMinutes(30));
-            var customer = new Customer("Maria Souza", "maria@email.com", "11966665555") { Id = 1 };
+            var customer = new Customer("Maria Souza", "maria@email.com", "+5511966665555") { Id = 1 };
 
             return new SchedulingHours(customer, offering, Now.AddDays(1), Now.AddDays(1).AddMinutes(30));
         }

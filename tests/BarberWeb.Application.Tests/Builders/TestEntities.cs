@@ -11,13 +11,13 @@ namespace BarberWeb.Application.Tests.Builders;
 public static class TestEntities
 {
     public static Professional Professional(int id = 1, string name = "Carlos Silva")
-        => new(name, $"prof{id}@email.com", $"1197777{id:D4}") { Id = id };
+        => new(name, $"prof{id}@email.com", $"+551197777{id:D4}") { Id = id };
 
     public static Service Service(int id = 1, string name = "Corte")
         => new(name, "Corte de cabelo masculino") { Id = id };
 
     public static Customer Customer(int id = 1, string name = "Maria Souza")
-        => new(name, $"cliente{id}@email.com", $"1196666{id:D4}") { Id = id };
+        => new(name, $"cliente{id}@email.com", $"+551196666{id:D4}") { Id = id };
 
     public static ProfessionalServiceOffering Offering(
         Professional professional,

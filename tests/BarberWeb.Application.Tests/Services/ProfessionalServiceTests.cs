@@ -34,7 +34,7 @@ namespace BarberWeb.Application.Tests.Services
 
         private Professional GivenExistingProfessional(int id = 7)
         {
-            var professional = new Professional("Carlos Silva", "carlos@email.com", "11977776666") { Id = id };
+            var professional = new Professional("Carlos Silva", "carlos@email.com", "+5511977776666") { Id = id };
             _repositoryMock.Setup(r => r.GetByIdAsync(id)).ReturnsAsync(professional);
             return professional;
         }
@@ -43,7 +43,7 @@ namespace BarberWeb.Application.Tests.Services
         {
             var service = new Service("Corte", "Corte masculino") { Id = 1 };
             var offering = new ProfessionalServiceOffering(professional, service, 50m, TimeSpan.FromMinutes(30));
-            var customer = new Customer("Maria Souza", "maria@email.com", "11966665555") { Id = 1 };
+            var customer = new Customer("Maria Souza", "maria@email.com", "+5511966665555") { Id = 1 };
 
             var appointments = Enumerable.Range(1, count)
                 .Select(i => new SchedulingHours(customer, offering, Now.AddDays(i), Now.AddDays(i).AddMinutes(30)))
@@ -160,7 +160,7 @@ namespace BarberWeb.Application.Tests.Services
         {
             // Arrange
             int professionalId = 1;
-            var professional = new Professional("Carlos Silva", "carlos@email.com", "11977776666");
+            var professional = new Professional("Carlos Silva", "carlos@email.com", "+5511977776666");
             professional.Id = professionalId; // Atribuição direta utilizando o setter público
 
             _repositoryMock.Setup(r => r.GetByIdAsync(professionalId))
@@ -210,7 +210,7 @@ namespace BarberWeb.Application.Tests.Services
             Assert.NotNull(capturedProfessional);
             Assert.Equal(request.Name, capturedProfessional.Name);
             Assert.Equal(request.Email, capturedProfessional.Email);
-            Assert.Equal("11955554444", capturedProfessional.PhoneNumber); // Normalizado pela entidade
+            Assert.Equal("+5511955554444", capturedProfessional.PhoneNumber); // Normalizado antes de chegar à entidade
 
             _repositoryMock.Verify(r => r.CreateAsync(It.IsAny<Professional>()), Times.Once);
         }

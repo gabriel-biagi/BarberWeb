@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BarberWeb.Application.Common;
 
 namespace BarberWeb.Application.DTOs.Request;
 
@@ -14,7 +15,7 @@ public class ProfessionalRequest
     public string Email { get; set; } = string.Empty;
     
     [Required(ErrorMessage = "Phone number is required.")]
-    [StringLength(15, MinimumLength = 10, ErrorMessage = "Phone number must be between 10 and 15 characters.")]
+    [BrazilianPhone]
     public string PhoneNumber { get; set; } = string.Empty;
     
 }

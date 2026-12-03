@@ -106,7 +106,7 @@ public class ProfessionalService : IProfessionalService
         return new Professional(
             request.Name,
             request.Email,
-            request.PhoneNumber
+            PhoneNumberNormalizer.Normalize(request.PhoneNumber)
         );
     }
 }

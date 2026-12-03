@@ -9,7 +9,7 @@ namespace BarberWeb.Domain.Tests.Entities
         private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
         private static Professional PersistedProfessional(int id = 42)
-            => new("João Silva", "joao@email.com", "11988887777") { Id = id };
+            => new("João Silva", "joao@email.com", "+5511988887777") { Id = id };
 
         [Fact]
         public void NewProfessional_ShouldBeActive()
@@ -87,7 +87,7 @@ namespace BarberWeb.Domain.Tests.Entities
         [Fact]
         public void Deactivate_WhenNotPersisted_ShouldThrowInvalidOperationException()
         {
-            var professional = new Professional("João Silva", "joao@email.com", "11988887777"); // Id = 0
+            var professional = new Professional("João Silva", "joao@email.com", "+5511988887777"); // Id = 0
 
             Assert.Throws<InvalidOperationException>(() => professional.Deactivate(Now));
             Assert.False(professional.IsDeleted);
