@@ -219,7 +219,7 @@ O cliente deverá informar a data e o horário no contexto local da barbearia. O
 
 - **ORM:** Entity Framework Core 8.
 - **Banco de dados:** MySQL, usando `Pomelo.EntityFrameworkCore.MySql`.
-- **Migrations:** `InitialMigration`, `AddUniqueIndexesOnProfessional`, `AddProfessionalSoftDeleteAndAppointmentCancellation` e `AddServiceCatalogConstraints`.
+- **Migrations:** `InitialMigration`, `AddUniqueIndexesOnProfessional`, `AddProfessionalSoftDeleteAndAppointmentCancellation`, `AddServiceCatalogConstraints` e `AllowRebookingCanceledAppointments`.
 - **Migration do catálogo de serviços (`AddServiceCatalogConstraints`):** troca `Services.Name` para `varchar(60)` e `Services.Description` para `varchar(100)` e cria o índice único `IX_Services_Name`. Os valores que já estiverem no banco precisam caber nesses limites e ter nomes distintos (comparados sem diferenciar maiúsculas e acentos); caso contrário, a migration falha. Aplique com `dotnet ef database update`.
 - **Aplicar a migration da exclusão lógica:** ela adiciona `Professionals.DeletedAt`, `Appointments.CanceledAt` e `Appointments.CancellationReason` e troca as duas FKs de `Professional` para `Restrict`. Execute `dotnet ef database update` (veja [Configuração e execução](#configuração-e-execução)) antes de usar a API; sem isso, as consultas de profissionais falham porque a coluna `DeletedAt` não existe no banco.
 - **Tabelas criadas pela migration inicial:** `Customers`, `Professionals`, `Services`, `OpeningHours`, `ProfessionalOfferings` e `Appointments`.
@@ -228,9 +228,9 @@ O cliente deverá informar a data e o horário no contexto local da barbearia. O
 
 - `Professionals`: índices únicos para `Email` e `PhoneNumber`.
 - `Services`: índice único para `Name`. A coluna usa a collation `utf8mb4_0900_ai_ci`, que ignora maiúsculas e acentos: "Corte", "corte" e "Córte" são considerados o mesmo nome (409).
-- `Appointments`: índice único composto por `(ProfessionalId, StartDate, EndDate)`.
+- `Appointments`: índice único composto por `(ProfessionalId, StartDate, EndDate, ActiveSlot)`. `ActiveSlot` é uma coluna gerada pelo banco: `1` para agendamento ativo e `NULL` para cancelado. Como o índice único aceita vários `NULL`, um cancelado não bloqueia o horário.
 
-O índice de `Appointments` impede que dois registros tenham a mesma combinação de profissional, início e fim. **Ele não impede toda e qualquer sobreposição de intervalos.** A regra de sobreposição exige uma validação própria, além de tratamento de concorrência na gravação.
+O índice de `Appointments` impede que dois agendamentos ativos tenham a mesma combinação de profissional, início e fim. **Ele não impede toda e qualquer sobreposição de intervalos.** A regra de sobreposição exige uma validação própria, além de tratamento de concorrência na gravação.
 
 ---
 
@@ -387,7 +387,9 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 - [ ] Implementar criação de agendamentos com validação e proteção contra concorrência.
 - [ ] Aplicar no banco a migration da exclusão lógica (ver [Persistência](#persistência)).
 - [ ] Implementar remarcação e cancelamento solicitado (o cancelamento automático por desativação já existe).
-- [ ] Revisar o índice único `(ProfessionalId, StartDate, EndDate)`: agendamentos cancelados continuam ocupando essa combinação.
+- [x] Liberar o horário de agendamentos cancelados no índice único (coluna gerada `ActiveSlot`).
+- [ ] Aplicar no banco a migration `AllowRebookingCanceledAppointments`.
+- [ ] Na criação de agendamentos, travar o profissional na transação e validar sobreposição; usar a mesma trava na desativação.
 - [ ] Proteger a desativação contra a criação concorrente de agendamentos entre a consulta de agendamentos futuros e a gravação (a criação de agendamentos ainda não existe).
 - [ ] Decidir a política de exclusão de `Customer` e `Service` (hoje `Cascade`).
 - [ ] Enviar aviso ao cliente (SMS ou email) em cancelamentos automáticos.

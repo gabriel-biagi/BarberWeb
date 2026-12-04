@@ -21,8 +21,14 @@ namespace BarberWeb.Infrastructure.Context
         {
             base.OnModelCreating(modelBuilder);
 
+            // Coluna gerada pelo banco: 1 enquanto o agendamento está ativo e NULL quando cancelado.
+            // O índice único do MySQL aceita vários NULL, então um cancelado não bloqueia o horário.
+            // O índice barra apenas início e fim idênticos, não qualquer sobreposição.
             modelBuilder.Entity<SchedulingHours>()
-                .HasIndex(s => new { s.ProfessionalId, s.StartDate, s.EndDate })
+                .Property<int?>("ActiveSlot")
+                .HasComputedColumnSql("CASE WHEN `CanceledAt` IS NULL THEN 1 ELSE NULL END", stored: true);
+            modelBuilder.Entity<SchedulingHours>()
+                .HasIndex("ProfessionalId", "StartDate", "EndDate", "ActiveSlot")
                 .IsUnique();
             modelBuilder.Entity<Professional>().HasIndex(p => p.Email).IsUnique();
             modelBuilder.Entity<Professional>().HasIndex(p => p.PhoneNumber).IsUnique();

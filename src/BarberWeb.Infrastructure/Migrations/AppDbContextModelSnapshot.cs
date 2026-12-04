@@ -145,6 +145,11 @@ namespace BarberWeb.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveSlot")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("CASE WHEN `CanceledAt` IS NULL THEN 1 ELSE NULL END", true);
+
                     b.Property<DateTimeOffset?>("CanceledAt")
                         .HasColumnType("datetime(6)");
 
@@ -172,7 +177,7 @@ namespace BarberWeb.Infrastructure.Migrations
 
                     b.HasIndex("ProfessionalServiceOfferingId");
 
-                    b.HasIndex("ProfessionalId", "StartDate", "EndDate")
+                    b.HasIndex("ProfessionalId", "StartDate", "EndDate", "ActiveSlot")
                         .IsUnique();
 
                     b.ToTable("Appointments");
