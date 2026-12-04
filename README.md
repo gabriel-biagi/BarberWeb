@@ -2,7 +2,7 @@
 
 API REST para gerenciamento de uma barbearia, desenvolvida com **ASP.NET Core 8**, **Entity Framework Core 8** e **MySQL**. Projeto de estudo voltado à modelagem de domínio, regras de negócio, persistência, tratamento de erros e cálculo de disponibilidade de horários.
 
-> **Status:** projeto em desenvolvimento. Atualmente, somente o recurso de **Profissional** possui endpoints HTTP. As demais entidades e alguns serviços já existem no código, mas ainda não formam fluxos completos disponíveis pela API.
+> **Status:** projeto em desenvolvimento. Atualmente, somente os recursos de **Profissional** e **Serviço** (catálogo) possuem endpoints HTTP. As demais entidades e alguns serviços já existem no código, mas ainda não formam fluxos completos disponíveis pela API.
 
 ---
 
@@ -56,7 +56,8 @@ O sistema está sendo construído para permitir que uma barbearia gerencie profi
 - `AvailableHoursService`, que calcula possíveis horários a partir do expediente, da duração do serviço e dos agendamentos consultados. Esse cálculo ainda não possui endpoint e tem limitações descritas em [Disponibilidade e datas](#disponibilidade-e-datas).
 - Persistência com EF Core e MySQL, incluindo migrations e índices de unicidade.
 - Retorno de operações da aplicação com `Result` e `Result<T>`, além de tratamento global de exceções na API.
-- Testes de domínio para `Professional`. Os testes de `ProfessionalService` precisam ser atualizados para refletir o uso atual de `Result<T>`; veja [execução dos testes](#5-execute-os-testes).
+- Testes de domínio e de aplicação com xUnit e Moq.
+- Padronização de telefone: `PhoneNumberNormalizer` formata a entrada e `PhoneNumberRules` valida o número no domínio.
 
 ### Ainda não implementado como fluxo completo
 
@@ -120,7 +121,7 @@ MySQL
 | Entidade | Responsabilidade |
 |---|---|
 | `Customer` | Dados do cliente: nome, email e telefone. Mantém a coleção de agendamentos. |
-| `Professional` | Dados do profissional: nome, email e telefone. O telefone é normalizado para conter somente dígitos no construtor. Possui `DeletedAt` (exclusão lógica); ao ser desativado, email e telefone são anonimizados. |
+| `Professional` | Dados do profissional: nome, email e telefone. O telefone chega ao construtor já normalizado (`+5567999999999`). Possui `DeletedAt` (exclusão lógica); ao ser desativado, email e telefone são anonimizados. |
 | `Service` | Catálogo de serviços, com nome e descrição. Não guarda preço nem duração fixos. |
 | `ProfessionalServiceOffering` | Associação entre profissional e serviço. Guarda o preço e a duração praticados por aquele profissional. |
 | `OpeningHours` | Bloco semanal de funcionamento de um profissional, identificado por dia da semana, horário inicial e horário final. Um dia pode ter vários blocos, por exemplo, antes e depois do almoço. |
@@ -131,8 +132,7 @@ MySQL
 ### Regras de domínio presentes no código
 
 - `Professional` e `Customer`: nome entre 3 e 60 caracteres e email entre 5 e 60 caracteres.
-- `Professional`: telefone normalizado para dígitos e validado com 10 a 15 dígitos.
-- `Customer`: telefone validado com 10 a 15 caracteres, sem a mesma normalização aplicada a `Professional`.
+- `Professional` e `Customer`: telefone aceito somente como celular brasileiro já normalizado: `+55`, DDD (dois dígitos de 1 a 9) e 9 dígitos começando com `9`. Telefone fixo não é aceito.
 - `Service`: nome entre 3 e 60 caracteres e descrição entre 5 e 100 caracteres, validados na criação e na edição (`Update`). O nome é único.
 - `ProfessionalServiceOffering`: preço entre `0.01` e `9999.99` e duração maior que zero.
 - `OpeningHours`: horário final deve ser posterior ao horário inicial.
@@ -141,7 +141,7 @@ MySQL
 - Relacionamentos obrigatórios são verificados contra referências nulas nos construtores correspondentes.
 - Email e telefone de `Professional` possuem índices únicos no banco.
 
-As validações de formato também podem ocorrer na API. Por exemplo, `ProfessionalRequest` utiliza `[EmailAddress]` para o email. As regras da entidade e as validações do DTO não são exatamente a mesma camada de validação.
+As validações de formato também podem ocorrer na API. Por exemplo, `ProfessionalRequest` utiliza `[EmailAddress]` para o email e `[BrazilianPhone]` para o telefone, que confere os caracteres permitidos e aplica a mesma regra do domínio ao valor normalizado. As regras da entidade e as validações do DTO não são exatamente a mesma camada de validação.
 
 ---
 
@@ -288,13 +288,15 @@ As rotas dos controllers atuais são `/api/professional` e `/api/service` (o rot
 
 O corpo do `POST` recebe `name`, `email` e `phoneNumber`. A resposta de profissional contém `id`, `name` e `email`.
 
+`phoneNumber` deve ser um celular brasileiro, com ou sem `+55`. São aceitos dígitos, espaços, parênteses, ponto, hífen e um `+` no início. O valor é salvo como `+5567999999999`.
+
 Exemplo de corpo:
 
 ```json
 {
   "name": "Ana Souza",
   "email": "ana@email.com",
-  "phoneNumber": "11955554444"
+  "phoneNumber": "(67) 99999-9999"
 }
 ```
 
@@ -372,11 +374,11 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 - [x] Cálculo inicial de disponibilidade em `AvailableHoursService`.
 - [x] Controller, DTOs e tratamento de erros de `Professional`.
 - [x] Controller, DTOs e casos de uso do catálogo de serviços (`Service`), sem exclusão.
-- [x] Testes unitários da entidade `Professional`.
+- [x] Testes unitários de domínio e de aplicação.
+- [x] Normalização e validação de telefone celular brasileiro.
 
 ### Próximas implementações
 
-- [ ] Atualizar os testes de `ProfessionalService` para o contrato atual de `Result<T>`.
 - [ ] Criar controllers e DTOs para clientes, ofertas e horários de funcionamento.
 - [ ] Aplicar no banco a migration `AddServiceCatalogConstraints` (índice único em `Services.Name`, colunas `varchar(60)` e `varchar(100)`).
 - [ ] Expor o endpoint de consulta de horários disponíveis.
@@ -395,11 +397,8 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 
 ### Inconsistências e pontos de manutenção identificados
 
-- Existe um enum `ErrorTypes` (plural), mas o padrão `Result` e os services utilizam `ErrorType` (singular). O enum plural aparenta ser legado e não participa do fluxo atual.
-- A validação do telefone de `Professional` normaliza os dígitos no domínio, enquanto `ProfessionalRequest` aplica `[StringLength]` ao texto recebido antes dessa normalização. Números com código do país e formatação extensa podem ser aceitos pela entidade e rejeitados pelo DTO.
-- `Customer` não aplica a mesma normalização de telefone usada por `Professional`.
+- Ainda não há service de `Customer`. Quando for criado, deve chamar `PhoneNumberNormalizer.Normalize` antes de montar a entidade.
 - `SchedulingHoursService` recebe `IOpeningHoursService` no construtor, mas o campo injetado não é utilizado no código atual.
-- Os testes em `ProfessionalServiceTests` ainda refletem uma implementação anterior: esperam exceções em cenários que agora retornam `Result<T>` e acessam propriedades diretamente no resultado, em vez de usar `Value`. Eles precisam ser reescritos antes de considerar a suíte alinhada ao código atual.
 
 ### Bugs corrigidos no cálculo de disponibilidade
 
@@ -461,8 +460,6 @@ Na raiz da solução:
 ```bash
 dotnet test
 ```
-
-> **Atenção:** os testes de `ProfessionalService` estão desatualizados em relação ao `Result<T>` atual e precisam ser corrigidos. Não considere a suíte validada até atualizar esses testes e executar `dotnet test` com sucesso.
 
 ---
 
