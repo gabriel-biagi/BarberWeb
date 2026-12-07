@@ -380,15 +380,12 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 ### Próximas implementações
 
 - [ ] Criar controllers e DTOs para clientes, ofertas e horários de funcionamento.
-- [ ] Aplicar no banco a migration `AddServiceCatalogConstraints` (índice único em `Services.Name`, colunas `varchar(60)` e `varchar(100)`).
 - [ ] Expor o endpoint de consulta de horários disponíveis.
 - [x] Corrigir a busca de agendamentos por sobreposição e comparar intervalos completos, sem descartar a data.
 - [ ] Filtrar horários que já passaram.
 - [ ] Implementar criação de agendamentos com validação e proteção contra concorrência.
-- [ ] Aplicar no banco a migration da exclusão lógica (ver [Persistência](#persistência)).
 - [ ] Implementar remarcação e cancelamento solicitado (o cancelamento automático por desativação já existe).
 - [x] Liberar o horário de agendamentos cancelados no índice único (coluna gerada `ActiveSlot`).
-- [ ] Aplicar no banco a migration `AllowRebookingCanceledAppointments`.
 - [ ] Na criação de agendamentos, travar o profissional na transação e validar sobreposição; usar a mesma trava na desativação.
 - [ ] Proteger a desativação contra a criação concorrente de agendamentos entre a consulta de agendamentos futuros e a gravação (a criação de agendamentos ainda não existe).
 - [ ] Decidir a política de exclusão de `Customer` e `Service` (hoje `Cascade`).
