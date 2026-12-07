@@ -40,6 +40,23 @@ namespace BarberWeb.Infrastructure.Context
             modelBuilder.Entity<Service>().Property(s => s.Description).HasMaxLength(Service.DescriptionMaxLength);
             modelBuilder.Entity<Service>().HasIndex(s => s.Name).IsUnique();
 
+            // varchar em vez de longtext, para permitir os índices únicos.
+            modelBuilder.Entity<Customer>().Property(c => c.Name).HasMaxLength(60);
+            modelBuilder.Entity<Customer>().Property(c => c.Email).HasMaxLength(60);
+            modelBuilder.Entity<Customer>().Property(c => c.PhoneNumber).HasMaxLength(20);
+            modelBuilder.Entity<Customer>().HasIndex(c => c.Email).IsUnique();
+            modelBuilder.Entity<Customer>().HasIndex(c => c.PhoneNumber).IsUnique();
+
+            // Exclusão lógica de clientes, com o mesmo comportamento da de profissionais.
+            modelBuilder.Entity<Customer>().HasQueryFilter(c => c.DeletedAt == null);
+
+            // Evita que a exclusão física de um cliente apague o histórico de agendamentos.
+            modelBuilder.Entity<SchedulingHours>()
+                .HasOne(s => s.Customer)
+                .WithMany(c => c.SchedulingHours)
+                .HasForeignKey(s => s.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Exclusão lógica: profissionais desativados somem das consultas.
             // Use IgnoreQueryFilters() quando o histórico for necessário.
             // Como Professional é o lado obrigatório de OpeningHours e ProfessionalServiceOffering,

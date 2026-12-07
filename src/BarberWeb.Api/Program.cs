@@ -42,7 +42,9 @@ builder.Services.AddScoped<ISchedulingHoursRepository, EfSchedulingHoursReposito
 builder.Services.AddScoped<IProfessionalServiceOfferingRepository, EfProfessionalServiceOfferingRepository>();
 builder.Services.AddScoped<IProfessionalRepository, EfProfessionalRepository>();
 builder.Services.AddScoped<IServiceRepository, EfServiceRepository>();
+builder.Services.AddScoped<ICustomerRepository, EfCustomerRepository>();
 //Services
+builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IAvailableHoursService, AvailableHoursService>();
 builder.Services.AddScoped<IOpeningHoursService, OpeningHoursService>();
 builder.Services.AddScoped<IProfessionalServiceOfferingService, ProfessionalServiceOfferingService>();

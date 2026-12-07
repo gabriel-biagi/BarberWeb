@@ -2,7 +2,7 @@
 
 API REST para gerenciamento de uma barbearia, desenvolvida com **ASP.NET Core 8**, **Entity Framework Core 8** e **MySQL**. Projeto de estudo voltado à modelagem de domínio, regras de negócio, persistência, tratamento de erros e cálculo de disponibilidade de horários.
 
-> **Status:** projeto em desenvolvimento. Atualmente, somente os recursos de **Profissional** e **Serviço** (catálogo) possuem endpoints HTTP. As demais entidades e alguns serviços já existem no código, mas ainda não formam fluxos completos disponíveis pela API.
+> **Status:** projeto em desenvolvimento. Atualmente, somente os recursos de **Profissional**, **Serviço** (catálogo) e **Cliente** possuem endpoints HTTP. As demais entidades e alguns serviços já existem no código, mas ainda não formam fluxos completos disponíveis pela API.
 
 ---
 
@@ -49,6 +49,7 @@ O sistema está sendo construído para permitir que uma barbearia gerencie profi
 
 - Endpoints de profissionais para listar, consultar por ID, cadastrar e desativar (exclusão lógica permanente, com cancelamento automático dos agendamentos futuros após confirmação).
 - Endpoints do catálogo de serviços para listar, consultar por ID, cadastrar e editar. Não há exclusão de serviço por enquanto.
+- Endpoints de clientes para listar, consultar por ID, cadastrar, editar e desativar (exclusão lógica permanente).
 - Entidades de domínio para clientes, profissionais, serviços, ofertas de serviços, horários de funcionamento e agendamentos.
 - Associação entre profissional e serviço por meio de `ProfessionalServiceOffering`, com preço e duração próprios para cada combinação.
 - Modelagem de horários semanais por profissional, permitindo mais de um bloco de funcionamento no mesmo dia.
@@ -61,10 +62,10 @@ O sistema está sendo construído para permitir que uma barbearia gerencie profi
 
 ### Ainda não implementado como fluxo completo
 
-- Endpoints e casos de uso para clientes, ofertas e horários de funcionamento.
+- Endpoints e casos de uso para ofertas e horários de funcionamento.
 - Endpoint para consultar horários disponíveis.
 - Criação de agendamentos com validação completa de expediente, horários passados e conflitos.
-- Remarcação de agendamentos e cancelamento solicitado por cliente ou profissional (hoje só existe o cancelamento automático causado pela desativação de um profissional).
+- Remarcação de agendamentos e cancelamento solicitado por cliente ou profissional (hoje só existe o cancelamento automático causado pela desativação de um profissional ou cliente).
 - Aviso automático ao cliente (SMS ou email) sobre cancelamentos.
 - Histórico de alterações de agendamento.
 - Autenticação e autorização.
@@ -219,7 +220,8 @@ O cliente deverá informar a data e o horário no contexto local da barbearia. O
 
 - **ORM:** Entity Framework Core 8.
 - **Banco de dados:** MySQL, usando `Pomelo.EntityFrameworkCore.MySql`.
-- **Migrations:** `InitialMigration`, `AddUniqueIndexesOnProfessional`, `AddProfessionalSoftDeleteAndAppointmentCancellation`, `AddServiceCatalogConstraints` e `AllowRebookingCanceledAppointments`.
+- **Migrations:** `InitialMigration`, `AddUniqueIndexesOnProfessional`, `AddProfessionalSoftDeleteAndAppointmentCancellation`, `AddServiceCatalogConstraints`, `AllowRebookingCanceledAppointments` e `AddCustomerSoftDeleteAndConstraints`.
+- **Migration de clientes (`AddCustomerSoftDeleteAndConstraints`):** adiciona `Customers.DeletedAt`, limita nome, email e telefone com `varchar`, cria índices únicos de email e telefone e troca a FK `Appointments → Customers` para `Restrict`. Falha se houver email ou telefone repetido. Aplique com `dotnet ef database update` antes de usar os endpoints de clientes.
 - **Migration do catálogo de serviços (`AddServiceCatalogConstraints`):** troca `Services.Name` para `varchar(60)` e `Services.Description` para `varchar(100)` e cria o índice único `IX_Services_Name`. Os valores que já estiverem no banco precisam caber nesses limites e ter nomes distintos (comparados sem diferenciar maiúsculas e acentos); caso contrário, a migration falha. Aplique com `dotnet ef database update`.
 - **Aplicar a migration da exclusão lógica:** ela adiciona `Professionals.DeletedAt`, `Appointments.CanceledAt` e `Appointments.CancellationReason` e troca as duas FKs de `Professional` para `Restrict`. Execute `dotnet ef database update` (veja [Configuração e execução](#configuração-e-execução)) antes de usar a API; sem isso, as consultas de profissionais falham porque a coluna `DeletedAt` não existe no banco.
 - **Tabelas criadas pela migration inicial:** `Customers`, `Professionals`, `Services`, `OpeningHours`, `ProfessionalOfferings` e `Appointments`.
@@ -227,6 +229,7 @@ O cliente deverá informar a data e o horário no contexto local da barbearia. O
 ### Índices de unicidade
 
 - `Professionals`: índices únicos para `Email` e `PhoneNumber`.
+- `Customers`: índices únicos para `Email` e `PhoneNumber`.
 - `Services`: índice único para `Name`. A coluna usa a collation `utf8mb4_0900_ai_ci`, que ignora maiúsculas e acentos: "Corte", "corte" e "Córte" são considerados o mesmo nome (409).
 - `Appointments`: índice único composto por `(ProfessionalId, StartDate, EndDate, ActiveSlot)`. `ActiveSlot` é uma coluna gerada pelo banco: `1` para agendamento ativo e `NULL` para cancelado. Como o índice único aceita vários `NULL`, um cancelado não bloqueia o horário.
 
@@ -268,14 +271,14 @@ Os agendamentos cancelados **não são apagados**: recebem `CanceledAt` e `Cance
 - `Professional` possui um filtro global (`DeletedAt == null`): `GetById` e `GetAll` não retornam desativados. Para consultar histórico, use `IgnoreQueryFilters()`.
 - `Professional` é o lado obrigatório de `OpeningHours` e `ProfessionalServiceOffering`. O EF registra o aviso `10622` na inicialização (filtro global em relação obrigatória). Na prática, consultas que fazem `Include` de `Professional` não retornam registros de profissionais desativados, então a disponibilidade de um desativado é uma lista vazia, sem erro.
 - As FKs `OpeningHours → Professionals` e `ProfessionalOfferings → Professionals` usam `Restrict`: a exclusão física de um profissional com horários ou ofertas é recusada pelo banco.
-- As demais FKs continuam com `Cascade` (`ProfessionalOfferings → Services`, `Appointments → Customers`, `Appointments → ProfessionalOfferings`). **Risco conhecido:** excluir fisicamente um `Customer` ou um `Service` apaga agendamentos em cascata. Hoje não há endpoints para isso (o catálogo de serviços foi criado sem exclusão justamente por esse motivo). Quando existirem, será necessária uma decisão específica, considerando que o profissional deve ser avisado e que o horário deixa de ficar ocupado.
+- As demais FKs continuam com `Cascade` (`ProfessionalOfferings → Services`, `Appointments → ProfessionalOfferings`); `Appointments → Customers` usa `Restrict`. **Risco conhecido:** excluir fisicamente um `Service` apaga agendamentos em cascata. Hoje não há endpoints para isso (o catálogo de serviços foi criado sem exclusão justamente por esse motivo). Quando existirem, será necessária uma decisão específica, considerando que o profissional deve ser avisado e que o horário deixa de ficar ocupado.
 - O erro de FK do MySQL (código `1451`) ainda não é mapeado para `Result`/422. Se for implementado, deve ser registrado em log.
 
 ---
 
 ## API
 
-As rotas dos controllers atuais são `/api/professional` e `/api/service` (o roteamento do ASP.NET Core não diferencia maiúsculas de minúsculas).
+As rotas dos controllers atuais são `/api/professional`, `/api/service` e `/api/customer` (o roteamento do ASP.NET Core não diferencia maiúsculas de minúsculas).
 
 ### Profissionais
 
@@ -299,6 +302,18 @@ Exemplo de corpo:
   "phoneNumber": "(67) 99999-9999"
 }
 ```
+
+### Clientes
+
+| Método | Rota | Descrição | Respostas documentadas |
+|---|---|---|---|
+| `GET` | `/api/customer` | Lista os clientes, ordenados por nome | `200` |
+| `GET` | `/api/customer/{id}` | Busca um cliente por ID | `200`, `400`, `404` |
+| `POST` | `/api/customer` | Cadastra um cliente | `201`, `400`, `409` |
+| `PUT` | `/api/customer/{id}` | Substitui nome, email e telefone | `200`, `400`, `404`, `409` |
+| `DELETE` | `/api/customer/{id}?confirm=false` | Desativa o cliente | `204`, `400`, `404`, `422` |
+
+Corpo e resposta seguem o mesmo formato de profissionais. A desativação também: é permanente, anonimiza email e telefone, mantém o nome e, havendo agendamentos futuros, exige `confirm=true` para cancelá-los (`CancellationReason.CustomerDeactivated`).
 
 ### Serviços (catálogo)
 
@@ -379,7 +394,7 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 
 ### Próximas implementações
 
-- [ ] Criar controllers e DTOs para clientes, ofertas e horários de funcionamento.
+- [ ] Criar controllers e DTOs para ofertas e horários de funcionamento.
 - [ ] Expor o endpoint de consulta de horários disponíveis.
 - [x] Corrigir a busca de agendamentos por sobreposição e comparar intervalos completos, sem descartar a data.
 - [ ] Filtrar horários que já passaram.
@@ -388,7 +403,7 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 - [x] Liberar o horário de agendamentos cancelados no índice único (coluna gerada `ActiveSlot`).
 - [ ] Na criação de agendamentos, travar o profissional na transação e validar sobreposição; usar a mesma trava na desativação.
 - [ ] Proteger a desativação contra a criação concorrente de agendamentos entre a consulta de agendamentos futuros e a gravação (a criação de agendamentos ainda não existe).
-- [ ] Decidir a política de exclusão de `Customer` e `Service` (hoje `Cascade`).
+- [ ] Decidir a política de exclusão de `Service` (hoje `Cascade`).
 - [ ] Enviar aviso ao cliente (SMS ou email) em cancelamentos automáticos.
 - [ ] Definir como preservar o preço e a duração contratados quando uma oferta mudar.
 - [ ] Implementar histórico de movimentação.
@@ -396,7 +411,6 @@ No cadastro de profissional, uma violação de índice único do MySQL (código 
 
 ### Inconsistências e pontos de manutenção identificados
 
-- Ainda não há service de `Customer`. Quando for criado, deve chamar `PhoneNumberNormalizer.Normalize` antes de montar a entidade.
 - `SchedulingHoursService` recebe `IOpeningHoursService` no construtor, mas o campo injetado não é utilizado no código atual.
 
 ### Bugs corrigidos no cálculo de disponibilidade

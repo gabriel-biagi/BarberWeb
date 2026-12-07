@@ -16,10 +16,67 @@ namespace BarberWeb.Domain.Entities
 
         public string PhoneNumber { get; private set; }
 
+        /// <summary>
+        /// Instante da desativação (exclusão lógica). Nulo enquanto o cliente está ativo.
+        /// A desativação é permanente: não existe reativação.
+        /// </summary>
+        public DateTimeOffset? DeletedAt { get; private set; }
+
+        public bool IsDeleted => DeletedAt.HasValue;
+
         public List<SchedulingHours> SchedulingHours { get; private set; } = new List<SchedulingHours>();
 
 
         public Customer(string name, string email, string phoneNumber)
+        {
+            Validate(name, email, phoneNumber);
+
+            Name = name;
+            Email = email;
+            PhoneNumber = phoneNumber;
+        }
+
+        /// <summary>
+        /// Substitui nome, email e telefone, aplicando as mesmas regras da criação.
+        /// Se algum valor for inválido, nada é alterado.
+        /// </summary>
+        public void Update(string name, string email, string phoneNumber)
+        {
+            if (IsDeleted)
+            {
+                throw new BusinessException("Customer is already deactivated.");
+            }
+
+            Validate(name, email, phoneNumber);
+
+            Name = name;
+            Email = email;
+            PhoneNumber = phoneNumber;
+        }
+
+        /// <summary>
+        /// Desativa o cliente de forma permanente (exclusão lógica) e anonimiza email e telefone,
+        /// liberando esses valores, protegidos por índice único, para um novo cadastro.
+        /// O nome é mantido para preservar o histórico de agendamentos.
+        /// </summary>
+        public void Deactivate(DateTimeOffset now)
+        {
+            if (IsDeleted)
+            {
+                throw new BusinessException("Customer is already deactivated.");
+            }
+
+            if (Id <= 0)
+            {
+                throw new InvalidOperationException("Only a persisted customer can be deactivated.");
+            }
+
+            DeletedAt = now;
+            Email = $"deleted-{Id}@removed.invalid"; // TLD .invalid é reservado e nunca resolve
+            PhoneNumber = $"000{Id:D10}";            // 13 dígitos; nenhum DDD real começa com 000
+        }
+
+        private void Validate(string name, string email, string phoneNumber)
         {
             if (CheckInvalidName(name))
             {
@@ -35,10 +92,6 @@ namespace BarberWeb.Domain.Entities
             {
                 throw new InvalidInputException("Phone Number must be a valid Brazilian mobile number.");
             }
-
-            Name = name;
-            Email = email;
-            PhoneNumber = phoneNumber;
         }
 
         private bool CheckInvalidName(string field)

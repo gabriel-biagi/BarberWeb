@@ -12,5 +12,11 @@ namespace BarberWeb.Domain.Interfaces
         /// As entidades retornadas são rastreadas pelo contexto, para que o cancelamento possa ser persistido.
         /// </summary>
         Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByProfessionalAsync(int professionalId, DateTimeOffset now);
+
+        /// <summary>
+        /// Agendamentos não cancelados do cliente com <c>StartDate</c> posterior a <paramref name="now"/>.
+        /// As entidades retornadas são rastreadas pelo contexto, para que o cancelamento possa ser persistido.
+        /// </summary>
+        Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByCustomerAsync(int customerId, DateTimeOffset now);
     }
 }
