@@ -32,6 +32,14 @@ namespace BarberWeb.Domain.Entities
             StartTime = startTime;
             EndTime = endTime;
         }
+
+
+        public bool Fits(TimeOnly start, TimeSpan duration)
+        {
+            return duration > TimeSpan.Zero
+                && start >= StartTime
+                && start.ToTimeSpan() + duration <= EndTime.ToTimeSpan();
+        }
     }
 
 }
