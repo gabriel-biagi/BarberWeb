@@ -34,13 +34,13 @@ public class AvailableHoursService : IAvailableHoursService
     {
         DayOfWeek dayOfWeek = localDate.DayOfWeek;
 
-        // 1. Obtém a faixa UTC exata para o dia local.
+
         var (utcStart, utcEnd) = _dateTimeProvider.GetUtcRangeForLocalDay(localDate);
 
         var openingHours = await _openingHoursService
             .GetOpeningHoursOfTheProfessionalByDay(professionalId, dayOfWeek);
 
-        // 2. Busca os agendamentos que ocupam o dia consultado.
+
         var schedulingHours = await _schedulingHoursService
             .GetSchedulingHoursOfTheProfessionalByDay(professionalId, utcStart, utcEnd);
 
@@ -56,9 +56,7 @@ public class AvailableHoursService : IAvailableHoursService
         }
 
         TimeSpan duration = professionalServiceOffering.Value;
-
-        // Um atendimento precisa começar e terminar no mesmo dia. Duração zero, negativa
-        // ou de 24h ou mais nunca cabe em um bloco e faria o laço abaixo não terminar.
+        
         if (duration <= TimeSpan.Zero || duration >= MaxServiceDuration)
         {
             return Result<IEnumerable<AvailableSlotDto>>.Failure(
@@ -70,10 +68,6 @@ public class AvailableHoursService : IAvailableHoursService
 
         foreach (var bloco in openingHours)
         {
-            // A aritmética é feita em TimeSpan, e não com TimeOnly.Add, porque TimeOnly.Add
-            // dá a volta à meia-noite (23:00 + 2h = 01:00), o que gerava slots fora do bloco
-            // e podia fazer o laço nunca terminar. Em TimeSpan, 23:00 + 2h = 25:00, que é
-            // maior que o fim do bloco e encerra o laço.
             TimeSpan blockEnd = bloco.EndTime.ToTimeSpan();
             TimeSpan slotStart = bloco.StartTime.ToTimeSpan();
             string professionalName = bloco.Professional.Name;
@@ -82,16 +76,13 @@ public class AvailableHoursService : IAvailableHoursService
             {
                 TimeOnly currentStart = TimeOnly.FromTimeSpan(slotStart);
                 TimeOnly currentEnd = TimeOnly.FromTimeSpan(slotStart + duration);
-
-                // 3. Converte o intervalo candidato para UTC,
-                // preservando a data e o fuso da barbearia.
+                
                 DateTimeOffset candidateStartUtc =
                     _dateTimeProvider.ConvertLocalToUtc(localDate, currentStart);
 
                 DateTimeOffset candidateEndUtc =
                     _dateTimeProvider.ConvertLocalToUtc(localDate, currentEnd);
-
-                // 4. Compara os intervalos completos em UTC.
+                
                 bool isOccupied = schedulingHours.Any(s =>
                     s.StartDate < candidateEndUtc &&
                     s.EndDate > candidateStartUtc);
