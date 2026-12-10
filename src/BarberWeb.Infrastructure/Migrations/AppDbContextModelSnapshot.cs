@@ -128,8 +128,17 @@ namespace BarberWeb.Infrastructure.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ActiveOffering")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasComputedColumnSql("CASE WHEN `DeletedAt` IS NULL THEN 1 ELSE NULL END", true);
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(65,30)");
+                        .HasPrecision(6, 2)
+                        .HasColumnType("decimal(6,2)");
 
                     b.Property<int>("ProfessionalId")
                         .HasColumnType("int");
@@ -142,9 +151,10 @@ namespace BarberWeb.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProfessionalId");
-
                     b.HasIndex("ServiceId");
+
+                    b.HasIndex("ProfessionalId", "ServiceId", "ActiveOffering")
+                        .IsUnique();
 
                     b.ToTable("ProfessionalOfferings");
                 });

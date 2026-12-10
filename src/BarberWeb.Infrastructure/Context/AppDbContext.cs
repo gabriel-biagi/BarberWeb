@@ -30,6 +30,18 @@ namespace BarberWeb.Infrastructure.Context
             modelBuilder.Entity<SchedulingHours>()
                 .HasIndex("ProfessionalId", "StartDate", "EndDate", "ActiveSlot")
                 .IsUnique();
+            // Mesma técnica do ActiveSlot: 1 enquanto a oferta está ativa e NULL quando desativada,
+            // para que uma oferta desativada não impeça o profissional de voltar a oferecer o serviço.
+            // Sem filtro global de DeletedAt: agendamentos antigos fazem Include da oferta e sumiriam
+            // das consultas (inclusive da checagem de sobreposição) se ela fosse filtrada.
+            modelBuilder.Entity<ProfessionalServiceOffering>()
+                .Property<int?>("ActiveOffering")
+                .HasComputedColumnSql("CASE WHEN `DeletedAt` IS NULL THEN 1 ELSE NULL END", stored: true);
+            modelBuilder.Entity<ProfessionalServiceOffering>()
+                .HasIndex("ProfessionalId", "ServiceId", "ActiveOffering")
+                .IsUnique();
+            modelBuilder.Entity<ProfessionalServiceOffering>().Property(o => o.Price).HasPrecision(6, 2);
+
             modelBuilder.Entity<Professional>().HasIndex(p => p.Email).IsUnique();
             modelBuilder.Entity<Professional>().HasIndex(p => p.PhoneNumber).IsUnique();
 

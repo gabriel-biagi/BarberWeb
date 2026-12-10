@@ -7,6 +7,7 @@ namespace BarberWeb.Domain.Entities
     public enum CancellationReason
     {
         ProfessionalDeactivated = 1,
-        CustomerDeactivated = 2
+        CustomerDeactivated = 2,
+        ServiceOfferingRemoved = 3
     }
 }

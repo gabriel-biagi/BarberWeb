@@ -32,4 +32,28 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
             .Include(p => p.Service)
             .FirstOrDefaultAsync(p => p.ProfessionalId == professionalId && p.ServiceId == serviceId);
     }
+
+    public Task<List<ProfessionalServiceOffering>> GetByProfessionalAsync(int professionalId)
+    {
+        // TODO: implementar.
+        throw new NotImplementedException();
+    }
+
+    public Task<ProfessionalServiceOffering> CreateAsync(ProfessionalServiceOffering offering)
+    {
+        // TODO: implementar.
+        throw new NotImplementedException();
+    }
+
+    public Task UpdateAsync(ProfessionalServiceOffering offering)
+    {
+        // TODO: implementar.
+        throw new NotImplementedException();
+    }
+
+    public Task DeactivateAsync(ProfessionalServiceOffering offering, IReadOnlyCollection<SchedulingHours> canceledAppointments)
+    {
+        // TODO: implementar.
+        throw new NotImplementedException();
+    }
 }
