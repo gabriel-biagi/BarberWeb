@@ -49,6 +49,12 @@ namespace BarberWeb.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now)
+        {
+            // TODO: implementar.
+            throw new NotImplementedException();
+        }
+
         public async Task<SchedulingHours> CreateAsync(SchedulingHours schedulingHours)
         {
             ArgumentNullException.ThrowIfNull(schedulingHours);

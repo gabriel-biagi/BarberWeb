@@ -19,6 +19,12 @@ namespace BarberWeb.Domain.Interfaces
         /// </summary>
         Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByCustomerAsync(int customerId, DateTimeOffset now);
 
+        /// <summary>
+        /// Agendamentos não cancelados da oferta com <c>StartDate</c> posterior a <paramref name="now"/>.
+        /// As entidades retornadas são rastreadas pelo contexto, para que o cancelamento possa ser persistido.
+        /// </summary>
+        Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now);
+
         /// <summary>Persiste um novo agendamento. Cliente e oferta devem estar rastreados pelo mesmo contexto.</summary>
         /// <exception cref="Exception.UniqueConstraintViolationException">
         /// Já existe agendamento ativo do profissional com o mesmo início e fim.

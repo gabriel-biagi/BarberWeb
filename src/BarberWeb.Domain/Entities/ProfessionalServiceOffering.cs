@@ -14,7 +14,32 @@ namespace BarberWeb.Domain.Entities
         public decimal Price { get; private set; }
         public TimeSpan Time { get; private set; }
 
+        /// <summary>
+        /// Instante da desativação (exclusão lógica). Nulo enquanto a oferta está ativa.
+        /// A linha é mantida porque agendamentos antigos continuam apontando para ela.
+        /// </summary>
+        public DateTimeOffset? DeletedAt { get; private set; }
+
+        public bool IsDeleted => DeletedAt.HasValue;
+
         private ProfessionalServiceOffering() { }
+
+        /// <summary>
+        /// Substitui preço e duração, aplicando as mesmas regras da criação.
+        /// Se algum valor for inválido, nada é alterado. Falha se a oferta estiver desativada.
+        /// </summary>
+        public void Update(decimal price, TimeSpan time)
+        {
+            // TODO: implementar.
+            throw new NotImplementedException();
+        }
+
+        /// <summary>Desativa a oferta de forma permanente (exclusão lógica). Falha se já estiver desativada.</summary>
+        public void Deactivate(DateTimeOffset now)
+        {
+            // TODO: implementar.
+            throw new NotImplementedException();
+        }
         public ProfessionalServiceOffering(Professional professional, Service service, decimal price, TimeSpan time)
         {
             ArgumentNullException.ThrowIfNull(professional);
