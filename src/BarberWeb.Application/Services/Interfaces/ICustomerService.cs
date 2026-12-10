@@ -7,6 +7,9 @@ namespace BarberWeb.Application.Services.Interfaces;
 public interface ICustomerService
 {
     Task<Result<CustomerResponse>> GetByIdAsync(int id);
+
+    /// <summary>Busca o cliente ativo pelo email (espaços nas pontas são ignorados).</summary>
+    Task<Result<CustomerResponse>> GetByEmailAsync(string email);
     Task<Result<List<CustomerResponse>>> GetAllAsync();
     Task<Result<CustomerResponse>> CreateAsync(CustomerRequest request);
 

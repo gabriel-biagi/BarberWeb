@@ -1,7 +1,9 @@
 ﻿using BarberWeb.Domain.Interfaces;
 using BarberWeb.Domain.Entities;
 using BarberWeb.Infrastructure.Context;
+using BarberWeb.Domain.Exception;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace BarberWeb.Infrastructure.Repositories
 {
@@ -45,6 +47,22 @@ namespace BarberWeb.Infrastructure.Repositories
                 .Where(s => s.CanceledAt == null)
                 .Where(s => s.StartDate > now)
                 .ToListAsync();
+        }
+
+        public async Task<SchedulingHours> CreateAsync(SchedulingHours schedulingHours)
+        {
+            ArgumentNullException.ThrowIfNull(schedulingHours);
+            try
+            {
+                _context.Appointments.Add(schedulingHours);
+                await _context.SaveChangesAsync();
+                return schedulingHours;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
+            {
+                _context.Entry(schedulingHours).State = EntityState.Detached;
+                throw new UniqueConstraintViolationException("The professional already has an appointment at this time.", ex);
+            }
         }
     }
 }

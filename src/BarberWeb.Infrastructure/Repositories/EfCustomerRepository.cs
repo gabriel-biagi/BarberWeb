@@ -15,6 +15,12 @@ public class EfCustomerRepository(AppDbContext context) : ICustomerRepository
         return await context.Customers.FirstOrDefaultAsync(customer => customer.Id == id);
     }
 
+    public async Task<Customer?> GetByEmailAsync(string email)
+    {
+        // Com rastreamento: o cliente pode entrar no grafo de um novo agendamento.
+        return await context.Customers.FirstOrDefaultAsync(customer => customer.Email == email);
+    }
+
     public async Task<List<Customer>> GetAllAsync()
     {
         return await context.Customers.AsNoTracking().OrderBy(customer => customer.Name).ToListAsync();

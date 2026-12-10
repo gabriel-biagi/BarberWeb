@@ -37,6 +37,18 @@ public class CustomerService : ICustomerService
         return Result<CustomerResponse>.Success(ToResponse(customer));
     }
 
+    public async Task<Result<CustomerResponse>> GetByEmailAsync(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return Result<CustomerResponse>.Failure(ErrorType.InvalidEntry, "Email is required.");
+
+        var customer = await _repository.GetByEmailAsync(email.Trim());
+        if (customer == null)
+            return Result<CustomerResponse>.Failure(ErrorType.NotFound, NotFoundMessage);
+
+        return Result<CustomerResponse>.Success(ToResponse(customer));
+    }
+
     public async Task<Result<List<CustomerResponse>>> GetAllAsync()
     {
         var customers = await _repository.GetAllAsync();

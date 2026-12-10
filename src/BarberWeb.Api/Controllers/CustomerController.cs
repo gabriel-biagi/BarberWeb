@@ -32,6 +32,25 @@ public class CustomerController : ControllerBase
         return Ok(response.Value);
     }
 
+    /// <summary>
+    /// Busca o cliente pelo email. Provisório até existir autenticação: o email vai na URL
+    /// (e, portanto, nos logs) e o endpoint revela se um email está cadastrado.
+    /// </summary>
+    [HttpGet("by-email")]
+    [ProducesResponseType(typeof(CustomerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetByEmailAsync(
+        [FromQuery, Required(ErrorMessage = "Email is required."), EmailAddress(ErrorMessage = "Email is not a valid email address.")] string email)
+    {
+        var response = await _service.GetByEmailAsync(email);
+
+        if (response.IsFailure)
+            return this.ToProblem(response);
+
+        return Ok(response.Value);
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(List<CustomerResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllAsync()

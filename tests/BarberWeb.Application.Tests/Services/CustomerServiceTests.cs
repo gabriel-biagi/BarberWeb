@@ -57,6 +57,37 @@ namespace BarberWeb.Application.Tests.Services
         }
 
         [Fact]
+        public async Task GetByEmailAsync_ShouldTrimEmailAndReturnCustomer()
+        {
+            var customer = TestEntities.Customer(3);
+            _repository.Setup(r => r.GetByEmailAsync("cliente3@email.com")).ReturnsAsync(customer);
+
+            var result = await _service.GetByEmailAsync("  cliente3@email.com ");
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(3, result.Value.Id);
+        }
+
+        [Fact]
+        public async Task GetByEmailAsync_WhenCustomerDoesNotExist_ShouldReturnNotFound()
+        {
+            var result = await _service.GetByEmailAsync("ninguem@email.com");
+
+            Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        public async Task GetByEmailAsync_WithBlankEmail_ShouldReturnInvalidEntry(string email)
+        {
+            var result = await _service.GetByEmailAsync(email);
+
+            Assert.Equal(ErrorType.InvalidEntry, result.Error.Type);
+            _repository.Verify(r => r.GetByEmailAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        [Fact]
         public async Task CreateAsync_ShouldNormalizePhoneBeforePersisting()
         {
             _repository.Setup(r => r.CreateAsync(It.IsAny<Customer>())).ReturnsAsync((Customer c) => c);

@@ -10,6 +10,13 @@ public interface ICustomerRepository
     /// </summary>
     Task<Customer?> GetByIdAsync(int id);
 
+    /// <summary>
+    /// Busca o cliente ativo pelo email, com rastreamento: o cliente pode entrar no grafo de um novo
+    /// agendamento e, sem rastreamento, o EF tentaria inseri-lo de novo.
+    /// A comparação segue a collation da coluna (no padrão do MySQL 8, ignora maiúsculas).
+    /// </summary>
+    Task<Customer?> GetByEmailAsync(string email);
+
     Task<List<Customer>> GetAllAsync();
 
     /// <exception cref="Exception.UniqueConstraintViolationException">Email ou telefone já cadastrado.</exception>
