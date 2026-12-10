@@ -26,6 +26,10 @@ namespace BarberWeb.Domain.Entities
 
         public List<SchedulingHours> SchedulingHours { get; private set; } = new List<SchedulingHours>();
 
+        // Usado pelo EF na materialização: sem ele, o EF chamaria o construtor público e
+        // revalidaria dados já gravados (telefones antigos ou anonimizados quebrariam as consultas).
+        private Customer() { }
+
 
         public Customer(string name, string email, string phoneNumber)
         {

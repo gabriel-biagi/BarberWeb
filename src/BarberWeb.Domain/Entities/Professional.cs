@@ -23,6 +23,10 @@ namespace BarberWeb.Domain.Entities
 
         public bool IsDeleted => DeletedAt.HasValue;
 
+        // Usado pelo EF na materialização: sem ele, o EF chamaria o construtor público e
+        // revalidaria dados já gravados (telefones antigos ou anonimizados quebrariam as consultas).
+        private Professional() { }
+
         public Professional(string name, string email, string phoneNumber)
         {
             if (CheckInvalidName(name))
