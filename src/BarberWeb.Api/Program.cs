@@ -8,6 +8,8 @@ using BarberWeb.Infrastructure.Context;
 using BarberWeb.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.OpenApi.Any;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,10 +30,20 @@ builder.Services.AddControllers()
                 ContentTypes = { "application/problem+json" }
             };
         };
-    });
+    })
+    .AddJsonOptions(options =>
+        // Aceita "20:00" além de "20:00:00" nos campos TimeOnly.
+        options.JsonSerializerOptions.Converters.Add(new TimeOnlyJsonConverter()));
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+    // Exemplo no formato aceito pelo TimeOnlyJsonConverter, em vez de "string".
+    options.MapType<TimeOnly>(() => new OpenApiSchema
+    {
+        Type = "string",
+        Format = "time",
+        Example = new OpenApiString("14:30")
+    }));
 
 var mySqlConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(mySqlConnectionString, ServerVersion.AutoDetect(mySqlConnectionString)));
