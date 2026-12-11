@@ -3,6 +3,8 @@ using BarberWeb.Application.Common.Interfaces;
 using BarberWeb.Application.DTOs.Request;
 using BarberWeb.Application.DTOs.Response;
 using BarberWeb.Application.Services.Interfaces;
+using BarberWeb.Domain.Entities;
+using BarberWeb.Domain.Exception;
 using BarberWeb.Domain.Interfaces;
 
 namespace BarberWeb.Application.Services;
@@ -37,14 +39,39 @@ public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingSe
 
     public Task<Result<List<ProfessionalServiceOfferingResponse>>> GetByProfessionalAsync(int professionalId)
     {
-        // TODO: implementar.
         throw new NotImplementedException();
     }
 
-    public Task<Result<ProfessionalServiceOfferingResponse>> CreateAsync(int professionalId, ProfessionalServiceOfferingRequest request)
+    public async Task<Result<ProfessionalServiceOfferingResponse>> CreateAsync(int professionalId, ProfessionalServiceOfferingRequest request)
     {
-        // TODO: implementar.
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(request);
+
+        var professional = await _professionalRepository.GetByIdAsync(professionalId);
+        if (professional == null)
+            return Result<ProfessionalServiceOfferingResponse>.Failure(ErrorType.NotFound, "Professional not found.");
+
+        var service = await _serviceRepository.GetByIdAsync(request.ServiceId);
+        if (service == null)
+            return Result<ProfessionalServiceOfferingResponse>.Failure(ErrorType.NotFound, "Service not found.");
+
+        var offering = new ProfessionalServiceOffering(
+            professional,
+            service,
+            request.Price,
+            TimeSpan.FromMinutes(request.DurationMinutes));
+
+        try
+        {
+            // A unicidade (profissional + serviço ativo) é garantida pelo índice do banco; sem pré-checagem,
+            // não há janela entre verificar e inserir.
+            var created = await _repository.CreateAsync(offering);
+            return Result<ProfessionalServiceOfferingResponse>.Success(ToResponse(created));
+        }
+        catch (UniqueConstraintViolationException)
+        {
+            return Result<ProfessionalServiceOfferingResponse>.Failure(
+                ErrorType.Conflict, "The professional already offers this service.");
+        }
     }
 
     public Task<Result<ProfessionalServiceOfferingResponse>> UpdateAsync(int professionalId, int serviceId, ProfessionalServiceOfferingUpdateRequest request)
@@ -57,5 +84,17 @@ public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingSe
     {
         // TODO: implementar.
         throw new NotImplementedException();
+    }
+
+    private static ProfessionalServiceOfferingResponse ToResponse(ProfessionalServiceOffering offering)
+    {
+        ArgumentNullException.ThrowIfNull(offering);
+        return new ProfessionalServiceOfferingResponse
+        {
+            ServiceId = offering.ServiceId,
+            ServiceName = offering.Service.Name,
+            Price = offering.Price,
+            DurationMinutes = (int)offering.Time.TotalMinutes
+        };
     }
 }

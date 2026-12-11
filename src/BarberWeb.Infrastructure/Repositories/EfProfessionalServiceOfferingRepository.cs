@@ -1,7 +1,9 @@
 using BarberWeb.Domain.Entities;
+using BarberWeb.Domain.Exception;
 using BarberWeb.Domain.Interfaces;
 using BarberWeb.Infrastructure.Context;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace BarberWeb.Infrastructure.Repositories;
 
@@ -39,10 +41,23 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
         throw new NotImplementedException();
     }
 
-    public Task<ProfessionalServiceOffering> CreateAsync(ProfessionalServiceOffering offering)
+    public async Task<ProfessionalServiceOffering> CreateAsync(ProfessionalServiceOffering offering)
     {
-        // TODO: implementar.
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(offering);
+        try
+        {
+            // Attach, e não Add: o profissional costuma chegar sem rastreamento (AsNoTracking) e o Add
+            // tentaria inseri-lo de novo. No Attach, entidades com chave preenchida (profissional e
+            // serviço) ficam como já existentes e só a oferta, sem Id, é inserida.
+            _context.ProfessionalOfferings.Attach(offering);
+            await _context.SaveChangesAsync();
+            return offering;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
+        {
+            _context.Entry(offering).State = EntityState.Detached;
+            throw new UniqueConstraintViolationException("The professional already offers this service.", ex);
+        }
     }
 
     public Task UpdateAsync(ProfessionalServiceOffering offering)
