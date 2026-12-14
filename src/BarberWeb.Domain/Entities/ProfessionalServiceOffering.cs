@@ -30,29 +30,33 @@ namespace BarberWeb.Domain.Entities
         /// </summary>
         public void Update(decimal price, TimeSpan time)
         {
-            // TODO: implementar.
-            throw new NotImplementedException();
+            if (IsDeleted)
+            {
+                throw new BusinessException("Cannot update a deactivated service offering.");
+            }
+
+            ValidatePriceAndTime(price, time);
+
+            Price = price;
+            Time = time;
         }
 
         /// <summary>Desativa a oferta de forma permanente (exclusão lógica). Falha se já estiver desativada.</summary>
         public void Deactivate(DateTimeOffset now)
         {
-            // TODO: implementar.
-            throw new NotImplementedException();
+            if (IsDeleted)
+            {
+                throw new BusinessException("Service offering is already deactivated.");
+            }
+
+            DeletedAt = now;
         }
+
         public ProfessionalServiceOffering(Professional professional, Service service, decimal price, TimeSpan time)
         {
             ArgumentNullException.ThrowIfNull(professional);
             ArgumentNullException.ThrowIfNull(service);
-            if (CheckInvalidPrice(price))
-            {
-                throw new InvalidInputException("Price must be between 0.01 and 9999.99");
-            }
-
-            if (time <= TimeSpan.Zero)
-            {
-                throw new InvalidInputException("Service duration (time) must be greater than zero.");
-            }
+            ValidatePriceAndTime(price, time);
 
             Professional = professional;
             ProfessionalId = professional.Id;
@@ -62,7 +66,20 @@ namespace BarberWeb.Domain.Entities
             Time = time;
         }
 
-        private bool CheckInvalidPrice(decimal price)
+        private static void ValidatePriceAndTime(decimal price, TimeSpan time)
+        {
+            if (CheckInvalidPrice(price))
+            {
+                throw new InvalidInputException("Price must be between 0.01 and 9999.99");
+            }
+
+            if (time <= TimeSpan.Zero)
+            {
+                throw new InvalidInputException("Service duration (time) must be greater than zero.");
+            }
+        }
+
+        private static bool CheckInvalidPrice(decimal price)
         {
             return (price < 0.01m || price > 9999.99m);
         }

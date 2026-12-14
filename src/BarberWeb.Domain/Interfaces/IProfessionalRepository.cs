@@ -5,6 +5,9 @@ namespace BarberWeb.Domain.Interfaces;
 public interface IProfessionalRepository
 {
     Task<Professional?> GetByIdAsync(int id);
+
+    /// <summary>Indica se existe um profissional ativo com o id, sem carregar a entidade.</summary>
+    Task<bool> ExistsAsync(int id);
     Task<Professional> CreateAsync(Professional professional);
     Task<List<Professional>> GetAllAsync();
 

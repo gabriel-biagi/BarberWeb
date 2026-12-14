@@ -30,7 +30,8 @@ public interface IProfessionalServiceOfferingRepository
 
     /// <summary>
     /// Persiste, em uma única transação, a desativação da oferta e o cancelamento dos agendamentos
-    /// (ambos já aplicados em entidades rastreadas pelo mesmo contexto de persistência).
+    /// (ambos já aplicados nas entidades). O esperado é que estejam rastreados pelo mesmo contexto; os que
+    /// vierem sem rastreamento são anexados, marcando só as colunas alteradas.
     /// </summary>
     Task DeactivateAsync(ProfessionalServiceOffering offering, IReadOnlyCollection<SchedulingHours> canceledAppointments);
 }

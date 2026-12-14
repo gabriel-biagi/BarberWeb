@@ -49,10 +49,14 @@ namespace BarberWeb.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now)
+        public async Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now)
         {
-            // TODO: implementar.
-            throw new NotImplementedException();
+            // Sem AsNoTracking: as entidades precisam ser rastreadas para que Cancel() seja persistido.
+            return await _context.Appointments
+                .Where(s => s.ProfessionalServiceOfferingId == offeringId)
+                .Where(s => s.CanceledAt == null)
+                .Where(s => s.StartDate > now)
+                .ToListAsync();
         }
 
         public async Task<SchedulingHours> CreateAsync(SchedulingHours schedulingHours)
