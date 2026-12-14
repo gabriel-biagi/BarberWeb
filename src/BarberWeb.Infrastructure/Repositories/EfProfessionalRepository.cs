@@ -15,6 +15,12 @@ public class EfProfessionalRepository(AppDbContext context) : IProfessionalRepos
         return await context.Professionals.Where(professional => professional.Id == id).AsNoTracking().FirstOrDefaultAsync();
     }
 
+    public async Task<bool> ExistsAsync(int id)
+    {
+        // O filtro global de exclusão lógica já se aplica: profissional desativado não existe aqui.
+        return await context.Professionals.AnyAsync(professional => professional.Id == id);
+    }
+
     public async Task<Professional> CreateAsync(Professional professional)
     {
         ArgumentNullException.ThrowIfNull(professional);

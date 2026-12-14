@@ -11,6 +11,10 @@ namespace BarberWeb.Application.Services;
 
 public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingService
 {
+    // A busca da oferta já descarta profissional inexistente ou desativado, então a falha não distingue os casos.
+    private const string OfferingOrProfessionalNotFound =
+        "Service offering not found: the professional does not exist (or was deactivated) or does not offer this service.";
+
     private readonly IProfessionalServiceOfferingRepository _repository;
     private readonly IProfessionalRepository _professionalRepository;
     private readonly IServiceRepository _serviceRepository;
@@ -37,9 +41,13 @@ public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingSe
         return timeSpan;
     }
 
-    public Task<Result<List<ProfessionalServiceOfferingResponse>>> GetByProfessionalAsync(int professionalId)
+    public async Task<Result<List<ProfessionalServiceOfferingResponse>>> GetByProfessionalAsync(int professionalId)
     {
-        throw new NotImplementedException();
+        if (!await _professionalRepository.ExistsAsync(professionalId))
+            return Result<List<ProfessionalServiceOfferingResponse>>.Failure(ErrorType.NotFound, "Professional not found.");
+
+        var offerings = await _repository.GetByProfessionalAsync(professionalId);
+        return Result<List<ProfessionalServiceOfferingResponse>>.Success(offerings.Select(ToResponse).ToList());
     }
 
     public async Task<Result<ProfessionalServiceOfferingResponse>> CreateAsync(int professionalId, ProfessionalServiceOfferingRequest request)
@@ -62,8 +70,6 @@ public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingSe
 
         try
         {
-            // A unicidade (profissional + serviço ativo) é garantida pelo índice do banco; sem pré-checagem,
-            // não há janela entre verificar e inserir.
             var created = await _repository.CreateAsync(offering);
             return Result<ProfessionalServiceOfferingResponse>.Success(ToResponse(created));
         }
@@ -74,16 +80,45 @@ public class ProfessionalServiceOfferingService : IProfessionalServiceOfferingSe
         }
     }
 
-    public Task<Result<ProfessionalServiceOfferingResponse>> UpdateAsync(int professionalId, int serviceId, ProfessionalServiceOfferingUpdateRequest request)
+    public async Task<Result<ProfessionalServiceOfferingResponse>> UpdateAsync(int professionalId, int serviceId, ProfessionalServiceOfferingUpdateRequest request)
     {
-        // TODO: implementar.
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(request);
+
+        var offering = await _repository.GetByProfessionalAndServiceAsync(professionalId, serviceId);
+        if (offering == null)
+            return Result<ProfessionalServiceOfferingResponse>.Failure(ErrorType.NotFound, OfferingOrProfessionalNotFound);
+
+        // Agendamentos já feitos guardam o próprio início e fim: mudar a duração não os altera.
+        offering.Update(request.Price, TimeSpan.FromMinutes(request.DurationMinutes));
+
+        await _repository.UpdateAsync(offering);
+        return Result<ProfessionalServiceOfferingResponse>.Success(ToResponse(offering));
     }
 
-    public Task<Result> DeleteAsync(int professionalId, int serviceId, bool confirmCancellation = false)
+    public async Task<Result> DeleteAsync(int professionalId, int serviceId, bool confirmCancellation = false)
     {
-        // TODO: implementar.
-        throw new NotImplementedException();
+        var offering = await _repository.GetByProfessionalAndServiceAsync(professionalId, serviceId);
+        if (offering == null)
+            return Result.Failure(ErrorType.NotFound, OfferingOrProfessionalNotFound);
+
+        var now = _dateTimeProvider.GetCurrentInstant();
+        var futureAppointments = await _schedulingHoursRepository.GetFutureActiveByOfferingAsync(offering.Id, now);
+
+        if (futureAppointments.Count > 0 && !confirmCancellation)
+        {
+            return Result.Failure(
+                ErrorType.BusinessRule,
+                $"Service offering has {futureAppointments.Count} future appointment(s) that will be canceled " +
+                "if the offering is removed. Repeat the request with confirm=true to proceed.");
+        }
+
+        foreach (var appointment in futureAppointments)
+            appointment.Cancel(now, CancellationReason.ServiceOfferingRemoved);
+
+        offering.Deactivate(now);
+
+        await _repository.DeactivateAsync(offering, futureAppointments);
+        return Result.Success();
     }
 
     private static ProfessionalServiceOfferingResponse ToResponse(ProfessionalServiceOffering offering)
