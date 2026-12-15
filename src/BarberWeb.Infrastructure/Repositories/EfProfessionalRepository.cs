@@ -17,7 +17,6 @@ public class EfProfessionalRepository(AppDbContext context) : IProfessionalRepos
 
     public async Task<bool> ExistsAsync(int id)
     {
-        // O filtro global de exclusão lógica já se aplica: profissional desativado não existe aqui.
         return await context.Professionals.AnyAsync(professional => professional.Id == id);
     }
 
@@ -48,10 +47,7 @@ public class EfProfessionalRepository(AppDbContext context) : IProfessionalRepos
     {
         ArgumentNullException.ThrowIfNull(professional);
         ArgumentNullException.ThrowIfNull(canceledAppointments);
-
-        // O profissional vem de uma consulta sem rastreamento; Update() o anexa como modificado.
-        // Os agendamentos já são rastreados (GetFutureActiveByProfessionalAsync) e suas alterações
-        // são detectadas automaticamente. Um único SaveChangesAsync grava tudo na mesma transação.
+        
         context.Professionals.Update(professional);
         await context.SaveChangesAsync();
     }

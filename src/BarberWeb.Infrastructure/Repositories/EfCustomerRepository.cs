@@ -11,13 +11,11 @@ public class EfCustomerRepository(AppDbContext context) : ICustomerRepository
 {
     public async Task<Customer?> GetByIdAsync(int id)
     {
-        // Com rastreamento: UpdateAsync e DeactivateAsync dependem disso para detectar as alterações.
         return await context.Customers.FirstOrDefaultAsync(customer => customer.Id == id);
     }
 
     public async Task<Customer?> GetByEmailAsync(string email)
     {
-        // Com rastreamento: o cliente pode entrar no grafo de um novo agendamento.
         return await context.Customers.FirstOrDefaultAsync(customer => customer.Email == email);
     }
 
@@ -51,7 +49,6 @@ public class EfCustomerRepository(AppDbContext context) : ICustomerRepository
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
-            // Descarta a alteração rejeitada para não contaminar outro SaveChanges do mesmo contexto.
             await context.Entry(customer).ReloadAsync();
             throw new UniqueConstraintViolationException("A customer with the same email or phone number already exists.", ex);
         }
@@ -61,8 +58,7 @@ public class EfCustomerRepository(AppDbContext context) : ICustomerRepository
     {
         ArgumentNullException.ThrowIfNull(customer);
         ArgumentNullException.ThrowIfNull(canceledAppointments);
-
-        // Cliente e agendamentos são rastreados: um único SaveChangesAsync grava tudo na mesma transação.
+        
         await context.SaveChangesAsync();
     }
 

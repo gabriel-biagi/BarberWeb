@@ -11,7 +11,6 @@ public class EfServiceRepository(AppDbContext context) : IServiceRepository
 {
     public async Task<Service?> GetByIdAsync(int id)
     {
-        // Com rastreamento: UpdateAsync depende disso para detectar as alterações.
         return await context.Services.FirstOrDefaultAsync(service => service.Id == id);
     }
 
@@ -45,7 +44,6 @@ public class EfServiceRepository(AppDbContext context) : IServiceRepository
         }
         catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
-            // Descarta a alteração rejeitada para não contaminar outro SaveChanges do mesmo contexto.
             await context.Entry(service).ReloadAsync();
             throw new UniqueConstraintViolationException("A service with the same name already exists.", ex);
         }

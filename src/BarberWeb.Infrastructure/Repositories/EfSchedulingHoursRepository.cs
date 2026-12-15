@@ -21,8 +21,6 @@ namespace BarberWeb.Infrastructure.Repositories
             var schedulingHours = await _context.Appointments.Include(s => s.ProfessionalServiceOffering)
                 .Where(s => s.ProfessionalId == professionalId)
                 .Where(s => s.CanceledAt == null)
-                // Sobreposição com o dia consultado: inclui agendamentos que começam no dia
-                // anterior e terminam dentro do dia (atravessando a meia-noite).
                 .Where(s => s.StartDate < utcEnd && s.EndDate > utcStart)
                 .ToListAsync();
 
@@ -31,7 +29,6 @@ namespace BarberWeb.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByProfessionalAsync(int professionalId, DateTimeOffset now)
         {
-            // Sem AsNoTracking: as entidades precisam ser rastreadas para que Cancel() seja persistido.
             return await _context.Appointments
                 .Where(s => s.ProfessionalId == professionalId)
                 .Where(s => s.CanceledAt == null)
@@ -41,7 +38,6 @@ namespace BarberWeb.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByCustomerAsync(int customerId, DateTimeOffset now)
         {
-            // Sem AsNoTracking: as entidades precisam ser rastreadas para que Cancel() seja persistido.
             return await _context.Appointments
                 .Where(s => s.CustomerId == customerId)
                 .Where(s => s.CanceledAt == null)
@@ -51,7 +47,6 @@ namespace BarberWeb.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now)
         {
-            // Sem AsNoTracking: as entidades precisam ser rastreadas para que Cancel() seja persistido.
             return await _context.Appointments
                 .Where(s => s.ProfessionalServiceOfferingId == offeringId)
                 .Where(s => s.CanceledAt == null)

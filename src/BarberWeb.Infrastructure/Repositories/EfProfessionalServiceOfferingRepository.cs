@@ -28,7 +28,6 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
 
     public async Task<ProfessionalServiceOffering?> GetByProfessionalAndServiceAsync(int professionalId, int serviceId)
     {
-        // O Include de Professional aplica o filtro de exclusão lógica: profissional desativado não retorna oferta.
         return await _context.ProfessionalOfferings
             .Include(p => p.Professional)
             .Include(p => p.Service)
@@ -37,7 +36,6 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
 
     public async Task<List<ProfessionalServiceOffering>> GetByProfessionalAsync(int professionalId)
     {
-        // O Include de Professional aplica o filtro de exclusão lógica: profissional desativado não retorna ofertas.
         return await _context.ProfessionalOfferings
             .AsNoTracking()
             .Include(p => p.Professional)
@@ -52,9 +50,6 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
         ArgumentNullException.ThrowIfNull(offering);
         try
         {
-            // Attach, e não Add: o profissional costuma chegar sem rastreamento (AsNoTracking) e o Add
-            // tentaria inseri-lo de novo. No Attach, entidades com chave preenchida (profissional e
-            // serviço) ficam como já existentes e só a oferta, sem Id, é inserida.
             _context.ProfessionalOfferings.Attach(offering);
             await _context.SaveChangesAsync();
             return offering;
@@ -69,18 +64,13 @@ public class EfProfessionalServiceOfferingRepository : IProfessionalServiceOffer
     public async Task UpdateAsync(ProfessionalServiceOffering offering)
     {
         ArgumentNullException.ThrowIfNull(offering);
-        // A oferta vem de GetByProfessionalAndServiceAsync, já rastreada: o SaveChanges grava só o que mudou.
-        // Não usar Update(), que marcaria também Professional e Service como modificados.
         await _context.SaveChangesAsync();
     }
 
     public async Task DeactivateAsync(ProfessionalServiceOffering offering, IReadOnlyCollection<SchedulingHours> canceledAppointments)
     {
         ArgumentNullException.ThrowIfNull(offering);
-        ArgumentNullException.ThrowIfNull(canceledAppointments);
-        // O esperado é que oferta e agendamentos já sejam rastreados pelo mesmo contexto. Se algum veio
-        // sem rastreamento (AsNoTracking), ele é anexado aqui, marcando só as colunas alteradas; sem
-        // isso o SaveChanges o ignoraria em silêncio. Um único SaveChanges grava tudo na mesma transação.
+        ArgumentNullException.ThrowIfNull(canceledAppointments); 
         if (_context.Entry(offering).State == EntityState.Detached)
         {
             _context.ProfessionalOfferings.Attach(offering);
