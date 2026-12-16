@@ -8,7 +8,6 @@ namespace BarberWeb.Application.DTOs.Request;
 /// </summary>
 public class SchedulingRequest
 {
-    /// <summary>Identifica o cliente enquanto não há autenticação; depois virá do token.</summary>
     [Required(ErrorMessage = "Customer email is required.")]
     [EmailAddress(ErrorMessage = "Customer email is not a valid email address.")]
     [StringLength(60, MinimumLength = 5, ErrorMessage = "Customer email must be between 5 and 60 characters.")]
