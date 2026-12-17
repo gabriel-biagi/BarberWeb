@@ -8,7 +8,6 @@ namespace BarberWeb.Domain.Interfaces
         Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByProfessionalAsync(int professionalId, DateTimeOffset now);
         Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByCustomerAsync(int customerId, DateTimeOffset now);
         Task<IReadOnlyList<SchedulingHours>> GetFutureActiveByOfferingAsync(int offeringId, DateTimeOffset now);
-        Task<SchedulingHours> CreateAsync(SchedulingHours schedulingHours);
         
         /// <summary>
         /// Grava o agendamento somente se o profissional estiver livre no período.
