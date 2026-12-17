@@ -4,7 +4,6 @@ using BarberWeb.Application.DTOs.Request;
 using BarberWeb.Application.DTOs.Response;
 using BarberWeb.Application.Services.Interfaces;
 using BarberWeb.Domain.Entities;
-using BarberWeb.Domain.Exception;
 using BarberWeb.Domain.Interfaces;
 
 namespace BarberWeb.Application.Services;
@@ -65,21 +64,12 @@ public class SchedulingHoursService : ISchedulingHoursService
             .GetOpeningHoursOfTheProfessionalByDay(request.ProfessionalId, localDate.DayOfWeek);
         if (!openingHours.Any(block => block.Fits(localStart, duration)))
             return Result<SchedulingResponse>.Failure(ErrorType.BusinessRule, "The appointment is outside the professional's opening hours.");
-
-        var overlapping = await _repository.GetSchedulingHoursOfTheProfessionalByDay(request.ProfessionalId, utcStart, utcEnd);
-        if (overlapping.Any())
+        
+        var created = await _repository.CreateIfFreeAsync(new SchedulingHours(customer, offering, utcStart, utcEnd));
+        if (created is null)
             return Result<SchedulingResponse>.Failure(ErrorType.Conflict, SlotTakenMessage);
-
-        try
-        {
-            var created = await _repository.CreateAsync(new SchedulingHours(customer, offering, utcStart, utcEnd));
-            return Result<SchedulingResponse>.Success(ToResponse(created));
-        }
-        catch (UniqueConstraintViolationException)
-        {
-            // Outro pedido gravou o mesmo horário entre a verificação acima e o insert.
-            return Result<SchedulingResponse>.Failure(ErrorType.Conflict, SlotTakenMessage);
-        }
+            
+        return Result<SchedulingResponse>.Success(ToResponse(created));
     }
 
     private static SchedulingResponse ToResponse(SchedulingHours schedulingHours) => new()

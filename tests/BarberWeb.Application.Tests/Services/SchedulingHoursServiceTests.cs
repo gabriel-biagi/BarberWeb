@@ -5,7 +5,6 @@ using BarberWeb.Application.Services;
 using BarberWeb.Application.Services.Interfaces;
 using BarberWeb.Application.Tests.Builders;
 using BarberWeb.Domain.Entities;
-using BarberWeb.Domain.Exception;
 using BarberWeb.Domain.Interfaces;
 using Moq;
 
@@ -48,10 +47,7 @@ public class SchedulingHoursServiceTests
             .Setup(s => s.GetOpeningHoursOfTheProfessionalByDay(1, DayOfWeek.Monday))
             .ReturnsAsync(new[] { TestEntities.OpeningHours(_professional, DayOfWeek.Monday, "09:00", "18:00") });
         _repository
-            .Setup(r => r.GetSchedulingHoursOfTheProfessionalByDay(1, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>()))
-            .ReturnsAsync(Array.Empty<SchedulingHours>());
-        _repository
-            .Setup(r => r.CreateAsync(It.IsAny<SchedulingHours>()))
+            .Setup(r => r.CreateIfFreeAsync(It.IsAny<SchedulingHours>()))
             .ReturnsAsync((SchedulingHours s) => s);
 
         _sut = new SchedulingHoursService(
@@ -73,6 +69,7 @@ public class SchedulingHoursServiceTests
         Date = Date,
         StartTime = TimeOnly.Parse(start)
     };
+    
 
     [Fact]
     public async Task CreateAsync_WithFreeSlot_ShouldPersistAppointmentWithOfferingDuration()
@@ -83,8 +80,18 @@ public class SchedulingHoursServiceTests
         Assert.Equal(ToUtc(Date, new TimeOnly(10, 0)), result.Value.StartDate);
         Assert.Equal(ToUtc(Date, new TimeOnly(10, 30)), result.Value.EndDate);
         Assert.Equal(_customer.Name, result.Value.CustomerName);
-        _repository.Verify(r => r.CreateAsync(It.Is<SchedulingHours>(s =>
+        _repository.Verify(r => r.CreateIfFreeAsync(It.Is<SchedulingHours>(s =>
             s.Customer == _customer && s.ProfessionalServiceOffering == _offering)), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldSendRequestedIntervalToRepository()
+    {
+        await _sut.CreateAsync(Request("10:00"));
+
+        _repository.Verify(r => r.CreateIfFreeAsync(It.Is<SchedulingHours>(s =>
+            s.StartDate == ToUtc(Date, new TimeOnly(10, 0))
+            && s.EndDate == ToUtc(Date, new TimeOnly(10, 30)))), Times.Once);
     }
 
     [Fact]
@@ -93,7 +100,7 @@ public class SchedulingHoursServiceTests
         var result = await _sut.CreateAsync(Request(email: "ninguem@email.com"));
 
         Assert.Equal(ErrorType.NotFound, result.Error.Type);
-        _repository.Verify(r => r.CreateAsync(It.IsAny<SchedulingHours>()), Times.Never);
+        _repository.Verify(r => r.CreateIfFreeAsync(It.IsAny<SchedulingHours>()), Times.Never);
     }
 
     [Fact]
@@ -124,42 +131,19 @@ public class SchedulingHoursServiceTests
         var result = await _sut.CreateAsync(Request(start));
 
         Assert.Equal(ErrorType.BusinessRule, result.Error.Type);
-        _repository.Verify(r => r.CreateAsync(It.IsAny<SchedulingHours>()), Times.Never);
+        _repository.Verify(r => r.CreateIfFreeAsync(It.IsAny<SchedulingHours>()), Times.Never);
     }
 
     [Fact]
     public async Task CreateAsync_WhenSlotOverlapsExistingAppointment_ShouldReturnConflict()
     {
-        var existing = TestEntities.Scheduling(
-            TestEntities.Customer(2), _offering, ToUtc(Date, new TimeOnly(9, 45)), ToUtc(Date, new TimeOnly(10, 15)));
         _repository
-            .Setup(r => r.GetSchedulingHoursOfTheProfessionalByDay(1, It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>()))
-            .ReturnsAsync(new[] { existing });
+            .Setup(r => r.CreateIfFreeAsync(It.IsAny<SchedulingHours>()))
+            .ReturnsAsync((SchedulingHours?)null);
 
         var result = await _sut.CreateAsync(Request("10:00"));
 
         Assert.Equal(ErrorType.Conflict, result.Error.Type);
-        _repository.Verify(r => r.CreateAsync(It.IsAny<SchedulingHours>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task CreateAsync_ShouldCheckOverlapAgainstRequestedInterval()
-    {
-        await _sut.CreateAsync(Request("10:00"));
-
-        _repository.Verify(r => r.GetSchedulingHoursOfTheProfessionalByDay(
-            1, ToUtc(Date, new TimeOnly(10, 0)), ToUtc(Date, new TimeOnly(10, 30))), Times.Once);
-    }
-
-    [Fact]
-    public async Task CreateAsync_WhenInsertHitsUniqueIndex_ShouldReturnConflict()
-    {
-        _repository
-            .Setup(r => r.CreateAsync(It.IsAny<SchedulingHours>()))
-            .ThrowsAsync(new UniqueConstraintViolationException("Duplicate key", null!));
-
-        var result = await _sut.CreateAsync(Request());
-
-        Assert.Equal(ErrorType.Conflict, result.Error.Type);
+        _repository.Verify(r => r.CreateIfFreeAsync(It.IsAny<SchedulingHours>()), Times.Once);
     }
 }
