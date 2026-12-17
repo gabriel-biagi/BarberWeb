@@ -69,5 +69,31 @@ namespace BarberWeb.Infrastructure.Repositories
                 throw new UniqueConstraintViolationException("The professional already has an appointment at this time.", ex);
             }
         }
+
+        public async Task<SchedulingHours?> CreateIfFreeAsync(SchedulingHours appointment)
+        {
+            ArgumentNullException.ThrowIfNull(appointment);
+            
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            await _context.Database.ExecuteSqlAsync(
+                $"SELECT Id FROM Professionals WHERE Id = {appointment.ProfessionalId} FOR UPDATE"
+            );
+
+            var hasOverlap = await _context.Appointments.AnyAsync(a =>
+                a.ProfessionalId == appointment.ProfessionalId &&
+                a.CanceledAt == null &&
+                a.StartDate < appointment.EndDate &&
+                a.EndDate > appointment.StartDate);
+
+            if (hasOverlap)
+                return null;
+
+            _context.Appointments.Add(appointment);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            
+            return appointment;
+        }
     }
 }
